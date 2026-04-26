@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Scout — Printify & Etsy</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --border: #e2ddd6;
+    --text: #1a1714;
+    --muted: #7a7470;
+    --hint: #b0aaa4;
+    --green-bg: #eaf3de;
+    --green-text: #3b6d11;
+    --amber-bg: #faeeda;
+    --amber-text: #854f0b;
+    --accent: #c85f2e;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 2rem 1.5rem;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .logo { display: flex; flex-direction: column; gap: 4px; margin-bottom: 0.5rem; }
+  .logo-title { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--text); line-height: 1.2; }
+  .logo-sub { font-size: 12px; color: var(--muted); letter-spacing: 0.05em; }
+
+  .section-label { font-size: 10px; font-weight: 500; color: var(--hint); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
+
+  .api-section { display: flex; flex-direction: column; gap: 6px; }
+  .api-input { width: 100%; padding: 8px 10px; font-size: 12px; font-family: monospace; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); outline: none; }
+  .api-input:focus { border-color: var(--accent); }
+  .api-hint { font-size: 11px; color: var(--muted); }
+  .api-hint a { color: var(--accent); text-decoration: none; }
+
+  .control-section { display: flex; flex-direction: column; gap: 6px; }
+  select { width: 100%; padding: 8px 10px; font-size: 13px; font-family: 'DM Sans', sans-serif; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); outline: none; cursor: pointer; }
+  select:focus { border-color: var(--accent); }
+
+  .tags-section { display: flex; flex-direction: column; gap: 8px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    font-size: 12px; padding: 5px 10px; border-radius: 99px;
+    border: 1px solid var(--border); color: var(--muted);
+    cursor: pointer; background: transparent; transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tag:hover { border-color: var(--accent); color: var(--text); }
+  .tag.active { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 500; }
+
+  .run-btn {
+    width: 100%; padding: 12px; font-size: 14px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer; background: var(--accent); border: none;
+    border-radius: 8px; color: white; transition: opacity 0.15s;
+    margin-top: auto;
+  }
+  .run-btn:hover { opacity: 0.88; }
+  .run-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .status { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--hint); flex-shrink: 0; }
+  .dot.active { background: var(--green-text); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* Main */
+  .main { padding: 2rem; display: flex; flex-direction: column; gap: 1rem; }
+
+  .main-header { margin-bottom: 0.5rem; }
+  .main-header h2 { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--text); }
+  .main-header p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 300px; color: var(--hint); gap: 12px; }
+  .empty-state .big { font-family: 'DM Serif Display', serif; font-size: 48px; opacity: 0.3; }
+  .empty-state p { font-size: 14px; color: var(--muted); }
+
+  .stream-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 1.25rem; font-size: 13px; color: var(--muted);
+    line-height: 1.8; white-space: pre-wrap; font-family: monospace;
+  }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.25rem 1.5rem;
+    transition: border-color 0.15s;
+  }
+  .card:hover { border-color: var(--hint); }
+
+  .card-top { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .score { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 99px; flex-shrink: 0; margin-top: 3px; }
+  .score-high { background: var(--green-bg); color: var(--green-text); }
+  .score-med { background: var(--amber-bg); color: var(--amber-text); }
+  .card-title { font-size: 15px; font-weight: 500; color: var(--text); line-height: 1.4; }
+  .card-source { font-size: 11px; color: var(--hint); margin-top: 3px; }
+  .card-why { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 14px; }
+
+  .card-actions { display: flex; gap: 8px; align-items: center; }
+  .btn { font-size: 12px; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: transparent; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+  .btn-primary { color: var(--text); }
+  .btn-primary:hover { background: var(--bg); border-color: var(--text); }
+  .btn-secondary { color: var(--muted); }
+  .btn-secondary:hover { background: var(--bg); }
+  .btn-dismiss { border: none; color: var(--hint); margin-left: auto; }
+  .btn-dismiss:hover { color: var(--muted); }
+  .saved-badge { font-size: 11px; padding: 4px 10px; background: var(--green-bg); color: var(--green-text); border-radius: 99px; }
+
+  .results-header { font-size: 12px; color: var(--muted); padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-title">AI Scout</div>
+      <div class="logo-sub">Printify & Etsy Intelligence</div>
+    </div>
+
+    <div class="api-section">
+      <div class="section-label">Anthropic API Key</div>
+      <input class="api-input" type="password" id="apiKey" placeholder="sk-ant-..." value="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" />
+      <div class="api-hint">Get your key at <a href="https://console.anthropic.com/keys" target="_blank">console.anthropic.com/keys</a></div>
+    </div>
+
+    <div class="control-section">
+      <div class="section-label">Search Depth</div>
+      <select id="depth">
+        <option value="quick">Quick scan (5–8 results)</option>
+        <option value="deep" selected>Standard (10–15 results)</option>
+        <option value="thorough">Thorough (20+ results)</option>
+      </select>
+    </div>
+
+    <div class="control-section">
+      <div class="section-label">Source Focus</div>
+      <select id="source">
+        <option value="all" selected>All sources</option>
+        <option value="reddit">Reddit & forums</option>
+        <option value="video">YouTube & video</option>
+        <option value="blogs">Blogs & articles</option>
+      </select>
+    </div>
+
+    <div class="tags-section">
+      <div class="section-label">Focus Areas</div>
+      <div class="tags" id="tagContainer"></div>
+    </div>
+
+    <div class="status">
+      <div class="dot" id="dot"></div>
+      <span id="statusText">Enter your API key to begin</span>
+    </div>
+
+    <button class="run-btn" id="runBtn">Run scan</button>
+  </aside>
+
+  <main class="main">
+    <div class="main-header">
+      <h2>Use case results</h2>
+      <p>AI-powered ideas sourced from across the web, scored for your business</p>
+    </div>
+
+    <div id="results">
+      <div class="empty-state">
+        <div class="big">◎</div>
+        <p>Configure your scan on the left and hit Run scan</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  const TAG_LIST = ['Product listings','SEO & keywords','Design ideas','Customer service','Trend research','Pricing strategy','Competitor analysis','Email & marketing','Automation'];
+  const DEFAULT_ACTIVE = new Set(['Product listings','SEO & keywords','Design ideas']);
+  const activeTagSet = new Set(DEFAULT_ACTIVE);
+  const tagContainer = document.getElementById('tagContainer');
+
+  TAG_LIST.forEach(function(tag) {
+    const el = document.createElement('div');
+    el.className = 'tag' + (activeTagSet.has(tag) ? ' active' : '');
+    el.textContent = tag;
+    el.addEventListener('click', function() {
+      if (activeTagSet.has(tag)) { activeTagSet.delete(tag); } else { activeTagSet.add(tag); }
+      el.className = 'tag' + (activeTagSet.has(tag) ? ' active' : '');
+    });
+    tagContainer.appendChild(el);
+  });
+
+  function setStatus(text, active) {
+    document.getElementById('statusText').textContent = text;
+    document.getElementById('dot').className = 'dot' + (active ? ' active' : '');
+  }
+
+  function renderResults(items) {
+    const container = document.getElementById('results');
+    if (!items.length) {
+      container.innerHTML = '<div class="empty-state"><p>No results found. Try different focus areas.</p></div>';
+      return;
+    }
+    container.innerHTML = '<div class="results-header">Found ' + items.length + ' use case' + (items.length !== 1 ? 's' : '') + '</div>';
+    items.forEach(function(item, i) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.id = 'card-' + i;
+      const scoreClass = item.score >= 8 ? 'score-high' : 'score-med';
+      card.innerHTML =
+        '<div class="card-top">' +
+          '<span class="score ' + scoreClass + '">' + item.score + '/10</span>' +
+          '<div><div class="card-title">' + item.title + '</div><div class="card-source">' + item.source + '</div></div>' +
+        '</div>' +
+        '<div class="card-why">' + item.why + '</div>' +
+        '<div class="card-actions" id="actions-' + i + '">' +
+          '<button class="btn btn-primary" id="install-' + i + '">Save & explore this idea</button>' +
+          '<button class="btn btn-secondary" id="learn-' + i + '">Learn more</button>' +
+          '<button class="btn btn-dismiss" id="dismiss-' + i + '">✕</button>' +
+        '</div>';
+      container.appendChild(card);
+
+      document.getElementById('install-' + i).addEventListener('click', function() {
+        document.getElementById('actions-' + i).innerHTML = '<span class="saved-badge">✓ Saved</span>';
+        alert('Saved! Take this idea to Claude.ai and ask:\n\n"Walk me through implementing: ' + item.title + ' for my Printify/Etsy business step by step."');
+      });
+      document.getElementById('learn-' + i).addEventListener('click', function() {
+        alert('Ask Claude.ai:\n\n"Tell me more about: ' + item.title + '. Source: ' + item.source + '. Give me examples and what tools I\'d need for my Printify/Etsy business."');
+      });
+      document.getElementById('dismiss-' + i).addEventListener('click', function() {
+        const c = document.getElementById('card-' + i);
+        c.style.opacity = '0.3';
+        c.style.pointerEvents = 'none';
+      });
+    });
+  }
+
+  document.getElementById('runBtn').addEventListener('click', async function() {
+    const apiKey = document.getElementById('apiKey').value.trim();
+    if (!apiKey || !apiKey.startsWith('sk-ant-')) {
+      alert('Please enter a valid Anthropic API key (starts with sk-ant-)');
+      return;
+    }
+
+    const focusAreas = Array.from(activeTagSet);
+    if (!focusAreas.length) { setStatus('Select at least one focus area', false); return; }
+
+    const btn = document.getElementById('runBtn');
+    const resultsDiv = document.getElementById('results');
+    const depth = document.getElementById('depth').value;
+    const source = document.getElementById('source').value;
+
+    btn.disabled = true;
+    setStatus('Scanning the web...', true);
+    resultsDiv.innerHTML = '<div class="stream-box" id="stream">Starting search...\n</div>';
+    const streamEl = document.getElementById('stream');
+
+    const depthMap = { quick: 'Find 5-8', deep: 'Find 10-15', thorough: 'Find 20+' };
+    const sourceMap = { all: 'Reddit, YouTube, blogs, forums, and general web', reddit: 'Reddit and seller forums', video: 'YouTube tutorials and video content', blogs: 'blogs, articles, and written guides' };
+
+    const prompt = 'You are an AI use-case scout for a Printify & Etsy print-on-demand seller. Use web search to find real, current examples of people using Claude or AI tools to improve their Etsy/Printify businesses.\n\nSearch sources: ' + sourceMap[source] + '\nFocus areas: ' + focusAreas.join(', ') + '\n\n' + depthMap[depth] + ' distinct, actionable use cases. Respond with ONLY a raw JSON array (no markdown, no backticks, no explanation). Each item:\n{"title":"...","source":"...","score":<1-10>,"why":"2-3 sentences on why useful for a Printify/Etsy seller"}\n\nSearch for: "Claude AI Etsy", "AI Printify seller", "ChatGPT Etsy listings", "AI print on demand", "AI SEO etsy shop", "AI design ideas print on demand". Return ONLY the raw JSON array.';
+
+    try {
+      streamEl.textContent += 'Calling Claude with web search...\n';
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-allow-browser': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 4000,
+          tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json().catch(function() { return {}; });
+        throw new Error('API error ' + resp.status + ': ' + (err.error && err.error.message ? err.error.message : JSON.stringify(err)));
+      }
+
+      const data = await resp.json();
+      let textContent = '';
+      let searchesRan = 0;
+
+      for (const block of (data.content || [])) {
+        if (block.type === 'tool_use' && block.name === 'web_search') {
+          searchesRan++;
+          streamEl.textContent += 'Searching: "' + (block.input && block.input.query ? block.input.query : '') + '"...\n';
+        }
+        if (block.type === 'text') { textContent += block.text; }
+      }
+
+      streamEl.textContent += '\nDone — processing ' + searchesRan + ' search' + (searchesRan !== 1 ? 'es' : '') + '...\n';
+
+      const cleaned = textContent.replace(/```json|```/g, '').trim();
+      const startIdx = cleaned.indexOf('[');
+      const endIdx = cleaned.lastIndexOf(']');
+      if (startIdx === -1 || endIdx === -1) throw new Error('Could not parse results. Raw: ' + cleaned.slice(0, 300));
+
+      const items = JSON.parse(cleaned.slice(startIdx, endIdx + 1));
+      setStatus('Found ' + items.length + ' use case' + (items.length !== 1 ? 's' : ''), false);
+      renderResults(items);
+
+    } catch(err) {
+      setStatus('Error — check console', false);
+      resultsDiv.innerHTML = '<div class="stream-box">Error: ' + err.message + '</div>';
+    }
+
+    btn.disabled = false;
+  });
+</script>
+</body>
+</html>
